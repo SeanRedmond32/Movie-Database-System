@@ -1,0 +1,117 @@
+﻿@page "/"
+@inject HttpClient Http
+
+<h3>Movie Search</h3>
+
+@if (data == null)
+{
+    <p><em>Loading data...</em></p>
+}
+else
+{
+    <div>
+        <label for="query">Movie title</label>
+        <input id="query" @bind="query" />
+        <p></p>
+    </div>
+    <div>
+        <button @onclick="Lookup">Lookup</button>
+    </div>
+    <br />
+    @if (found && data.results.Count > 0)
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Poster</th>
+                    <th>Title</th>
+                    <th>Release date</th>
+                    <th>Overview</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var movie in movies)
+                {
+                    <tr>
+                        <td>
+                            <a href="@($"movie/{movie.id}")">
+                                @if (!string.IsNullOrWhiteSpace(movie.poster_path))
+                                {
+                                    <img src="@($"https://image.tmdb.org/t/p/w200{movie.poster_path}")"
+                                         alt="Poster for @movie.title"
+                                         width="100" />
+                                }
+                                else
+                                {
+                                    <span>No image</span>
+                                }
+                            </a>
+                        </td>
+                        <td>@movie.title</td>
+                        <td>@movie.release_date</td>
+                        <td>@movie.overview</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else if (found)
+    {
+        <div>No movies found.</div>
+    }
+}
+@errormessage
+
+@code {
+    private List<Movie>? movies;
+    private string query = "The Matrix";
+    private bool found;
+    private MovieSearchResponse data;
+    private string errormessage;
+
+    private async Task GetMoviesAsync()
+    {
+        try
+        {
+            string uri = "https://api.themoviedb.org/3/search/movie?api_key=ab588760ac008054577ea3e0debbc0c3&query=" + query;
+            data = await Http.GetFromJsonAsync<MovieSearchResponse>(uri);
+            found = true;
+            errormessage = String.Empty;
+            movies = data?.results ?? [];
+        }
+        catch (Exception e)
+        {
+            found = false;
+            data = null;
+            errormessage = e.Message;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await GetMoviesAsync();
+    }
+
+    public async void Lookup()
+    {
+        await GetMoviesAsync();
+        StateHasChanged();
+    }
+
+    public class MovieSearchResponse
+    {
+        public int page { get; set; }
+        public List<Movie> results { get; set; }
+        public int total_pages { get; set; }
+        public int total_results { get; set; }
+    }
+
+    public class Movie
+    {
+        public int id { get; set; }
+        public string title { get; set; }
+        public string overview { get; set; }
+        public string release_date { get; set; }
+        public string poster_path { get; set; }
+    }
+}
