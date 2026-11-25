@@ -1,0 +1,64 @@
+﻿@page "/movie/{Id:int}"
+@inject HttpClient Http
+
+<PageTitle>@(movie?.title ?? "Movie")</PageTitle>
+
+@if (loading)
+{
+    <p>Loading movie...</p>
+}
+else if (error is not null)
+{
+    <p>@error</p>
+}
+else if (movie is not null)
+{
+    <h3>@movie.title</h3>
+    <p>Release date: @movie.release_date</p>
+    <p>@movie.overview</p>
+
+    @if (!string.IsNullOrWhiteSpace(movie.poster_path))
+    {
+        <img src="@($"https://image.tmdb.org/t/p/w500{movie.poster_path}")"
+             alt="Poster for @movie.title" />
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private MovieDetails? movie;
+    private bool loading = true;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        error = null;
+
+        try
+        {
+            movie = await Http.GetFromJsonAsync<MovieDetails>(
+                $"https://api.themoviedb.org/3/movie/{Id}?api_key=ab588760ac008054577ea3e0debbc0c3");
+
+            if (movie is null)
+                error = "Movie not found.";
+        }
+        catch (HttpRequestException)
+        {
+            error = "Could not load movie details.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    public class MovieDetails
+    {
+        public string? title { get; set; }
+        public string? overview { get; set; }
+        public string? release_date { get; set; }
+        public string? poster_path { get; set; }
+    }
+}

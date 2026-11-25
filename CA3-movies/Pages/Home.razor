@@ -34,12 +34,13 @@ else
                 {
                     <tr>
                         <td>
-                            <a href="@($"movie/{movie.id}")">
+                            <a href="@($"/movie/{movie.id}")">
                                 @if (!string.IsNullOrWhiteSpace(movie.poster_path))
                                 {
                                     <img src="@($"https://image.tmdb.org/t/p/w200{movie.poster_path}")"
                                          alt="Poster for @movie.title"
                                          width="100" />
+
                                 }
                                 else
                                 {
