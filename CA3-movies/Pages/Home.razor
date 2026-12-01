@@ -12,11 +12,9 @@ else
     <div>
         <label for="query">Movie title</label>
         <input id="query" @bind="query" />
-        <p></p>
-    </div>
-    <div>
         <button @onclick="Lookup">Lookup</button>
     </div>
+
     <br />
     @if (found && data.results.Count > 0)
     {
@@ -65,7 +63,7 @@ else
 
 @code {
     private List<Movie>? movies;
-    private string query = "The Matrix";
+    private string query = "";
     private bool found;
     private MovieSearchResponse data;
     private string errormessage;
@@ -74,7 +72,10 @@ else
     {
         try
         {
-            string uri = "https://api.themoviedb.org/3/search/movie?api_key=ab588760ac008054577ea3e0debbc0c3&query=" + query;
+            string uri = string.IsNullOrWhiteSpace(query)
+                ? "https://api.themoviedb.org/3/movie/popular?api_key=ab588760ac008054577ea3e0debbc0c3"
+                : "https://api.themoviedb.org/3/search/movie?api_key=ab588760ac008054577ea3e0debbc0c3&query="
+                    + Uri.EscapeDataString(query);
             data = await Http.GetFromJsonAsync<MovieSearchResponse>(uri);
             found = true;
             errormessage = String.Empty;
