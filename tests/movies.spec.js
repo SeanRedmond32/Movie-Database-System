@@ -23,7 +23,12 @@ test('home page displays popular movies', async ({ page }) => {
 
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { name: 'Movie Search' })).toBeVisible();
-  await expect(page.getByRole('row', { name: /Playwright Test Movie/ })).toContainText('2026-01-01');
-  await expect(page.getByText('A movie used to verify the home page.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Movies' })).toBeVisible();
+  await expect(page.getByLabel('Browse:')).toHaveValue('popular');
+
+  const movieRow = page.getByRole('row').filter({ hasText: 'Playwright Test Movie' });
+  await expect(movieRow).toBeVisible();
+  await expect(movieRow).toContainText('2026-01-01');
+  await expect(movieRow).toContainText('A movie used to verify the home page.');
+  await expect(movieRow.getByText('No image')).toBeVisible();
 });
