@@ -29,6 +29,72 @@
     background: #e9ecef;
 }
 
+.actor-link {
+    color: inherit;
+}
+
+.related-movie-list {
+    display: flex;
+    gap: 1rem;
+    margin: 0;
+    padding: 0 0 0.75rem;
+    overflow-x: auto;
+    list-style: none;
+}
+
+.related-movie-item {
+    flex: 0 0 9rem;
+}
+
+.related-movie-link {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    gap: 0.5rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.related-movie-link:hover {
+    text-decoration: underline;
+}
+
+.related-movie-poster {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+}
+
+.related-movie-placeholder {
+    background: #e9ecef;
+}
+
+.movie-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+}
+
 .movie-poster {
-    width: 25%
+    width: 25%;
+    max-width: 20rem;
+    height: auto;
+    flex: 0 0 25%;
+    object-fit: cover;
+}
+
+.movie-details {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 640px) {
+    .movie-layout {
+        flex-direction: column;
+    }
+
+    .movie-poster {
+        width: min(100%, 20rem);
+        flex-basis: auto;
+    }
 }

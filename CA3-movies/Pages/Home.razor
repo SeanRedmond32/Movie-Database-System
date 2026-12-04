@@ -1,7 +1,7 @@
 ﻿@page "/"
 @inject HttpClient Http
 
-<h3>Movie Search</h3>
+<h3>@(ActorId.HasValue ? $"Movies featuring {ActorName}" : "Movies")</h3>
 
 @if (data == null)
 {
@@ -9,15 +9,36 @@
 }
 else
 {
-    <div>
-        <label for="query">Movie title</label>
-        <input id="query" @bind="query" />
-        <button @onclick="Lookup">Lookup</button>
+    <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="d-flex align-items-center gap-2">
+            <input id="query" @bind="query" aria-label="Search movies" />
+            <button @onclick="LookupAsync">Search</button>
+        </div>
+        <div class="d-flex align-items-center gap-2 ms-auto">
+            <label for="movie-category">Browse:</label>
+            <select id="movie-category" class="form-select w-auto" value="@selectedCategory" @onchange="ChangeCategoryAsync">
+                <option value="popular">Popular</option>
+                <option value="trending">Trending this week</option>
+                <option value="top_rated">Top rated</option>
+                <option value="now_playing">Now playing</option>
+                <option value="upcoming">Upcoming</option>
+            </select>
+        </div>
     </div>
+
 
     <br />
     @if (found && data.results.Count > 0)
     {
+        @if (totalPages > 1)
+        {
+            <nav class="d-flex align-items-center justify-content-center gap-3" aria-label="Movie pages">
+                <button class="btn btn-outline-light" @onclick="() => ChangePageAsync(currentPage - 1)" disabled="@(currentPage <= 1)">Previous</button>
+                <span>Page @currentPage of @totalPages</span>
+                <button class="btn btn-outline-light" @onclick="() => ChangePageAsync(currentPage + 1)" disabled="@(currentPage >= totalPages)">Next</button>
+            </nav>
+        }
+        <br>
         <table class="table">
             <thead>
                 <tr>
@@ -53,6 +74,14 @@ else
                 }
             </tbody>
         </table>
+        @if (totalPages > 1)
+        {
+            <nav class="d-flex align-items-center justify-content-center gap-3" aria-label="Movie pages">
+                <button class="btn btn-outline-light" @onclick="() => ChangePageAsync(currentPage - 1)" disabled="@(currentPage <= 1)">Previous</button>
+                <span>Page @currentPage of @totalPages</span>
+                <button class="btn btn-outline-light" @onclick="() => ChangePageAsync(currentPage + 1)" disabled="@(currentPage >= totalPages)">Next</button>
+            </nav>
+        }
     }
     else if (found)
     {
@@ -62,48 +91,119 @@ else
 @errormessage
 
 @code {
+    [SupplyParameterFromQuery]
+    public int? ActorId { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? ActorName { get; set; }
+
     private List<Movie>? movies;
+    private List<Movie> actorMovies = [];
     private string query = "";
+    private string selectedCategory = "popular";
+    private int currentPage = 1;
+    private int totalPages;
     private bool found;
-    private MovieSearchResponse data;
+    private MovieSearchResponse? data;
     private string errormessage;
 
     private async Task GetMoviesAsync()
     {
         try
         {
-            string uri = string.IsNullOrWhiteSpace(query)
-                ? "https://api.themoviedb.org/3/movie/popular?api_key=ab588760ac008054577ea3e0debbc0c3"
-                : "https://api.themoviedb.org/3/search/movie?api_key=ab588760ac008054577ea3e0debbc0c3&query="
-                    + Uri.EscapeDataString(query);
+            if (ActorId.HasValue)
+            {
+                var credits = await Http.GetFromJsonAsync<MovieCreditsResponse>(
+                    $"https://api.themoviedb.org/3/person/{ActorId.Value}/movie_credits?api_key=ab588760ac008054577ea3e0debbc0c3");
+                actorMovies = credits?.cast ?? [];
+                totalPages = (int)Math.Ceiling(actorMovies.Count / 20d);
+                movies = actorMovies.Skip((currentPage - 1) * 20).Take(20).ToList();
+                data = new MovieSearchResponse { results = movies };
+                found = true;
+                errormessage = string.Empty;
+                return;
+            }
+
+            actorMovies = [];
+            string uri;
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                var endpoint = selectedCategory switch
+                {
+                    "trending" => "trending/movie/week",
+                    "top_rated" => "movie/top_rated",
+                    "now_playing" => "movie/now_playing",
+                    "upcoming" => "movie/upcoming",
+                    _ => "movie/popular"
+                };
+                uri = $"https://api.themoviedb.org/3/{endpoint}?api_key=ab588760ac008054577ea3e0debbc0c3&page={currentPage}";
+            }
+            else
+            {
+                uri = "https://api.themoviedb.org/3/search/movie?api_key=ab588760ac008054577ea3e0debbc0c3&query="
+                    + Uri.EscapeDataString(query)
+                    + $"&page={currentPage}";
+            }
+
             data = await Http.GetFromJsonAsync<MovieSearchResponse>(uri);
             found = true;
             errormessage = String.Empty;
             movies = data?.results ?? [];
+            totalPages = data?.total_pages ?? 0;
         }
         catch (Exception e)
         {
             found = false;
             data = null;
+            totalPages = 0;
             errormessage = e.Message;
         }
     }
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
+        currentPage = 1;
         await GetMoviesAsync();
     }
 
-    public async void Lookup()
+    private async Task LookupAsync()
     {
+        ActorId = null;
+        ActorName = null;
+        actorMovies = [];
+        currentPage = 1;
         await GetMoviesAsync();
-        StateHasChanged();
+    }
+
+    private async Task ChangeCategoryAsync(ChangeEventArgs args)
+    {
+        ActorId = null;
+        ActorName = null;
+        actorMovies = [];
+        selectedCategory = args.Value?.ToString() ?? "popular";
+        query = string.Empty;
+        currentPage = 1;
+        await GetMoviesAsync();
+    }
+
+    private async Task ChangePageAsync(int page)
+    {
+        if (page < 1 || page > totalPages || page == currentPage)
+            return;
+
+        currentPage = page;
+        await GetMoviesAsync();
+    }
+
+    public class MovieCreditsResponse
+    {
+        public List<Movie> cast { get; set; } = [];
     }
 
     public class MovieSearchResponse
     {
         public int page { get; set; }
-        public List<Movie> results { get; set; }
+        public List<Movie> results { get; set; } = [];
         public int total_pages { get; set; }
         public int total_results { get; set; }
     }

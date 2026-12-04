@@ -8,14 +8,9 @@ main {
     flex: 1;
 }
 
-.sidebar {
-    background-image: linear-gradient(180deg, rgb(5, 39, 103) 0%, #3a0647 70%);
-}
-
 .top-row {
-    background-color: #f7f7f7;
-    border-bottom: 1px solid #d6d5d5;
-    justify-content: flex-end;
+    background-color: #35185c;
+    border-bottom: 1px solid #5b3b7c;
     height: 3.5rem;
     display: flex;
     align-items: center;
@@ -29,6 +24,22 @@ main {
 
     .top-row ::deep a:hover, .top-row ::deep .btn-link:hover {
         text-decoration: underline;
+    }
+
+    .top-row ::deep a {
+        color: white;
+    }
+
+    .top-row ::deep .home-button {
+        padding: 0.4rem 0.75rem;
+        border-radius: 0.375rem;
+        background-color: #6f42c1;
+        color: white;
+    }
+
+    .top-row ::deep .home-button:hover {
+        background-color: #8052d1;
+        text-decoration: none;
     }
 
     .top-row ::deep a:first-child {
