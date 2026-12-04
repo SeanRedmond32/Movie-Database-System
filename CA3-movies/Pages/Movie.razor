@@ -24,6 +24,12 @@ else if (movie is not null)
         <div class="movie-details">
             <h3>@movie.title</h3>
             <p>Release date: @movie.release_date</p>
+            <p>
+                Rating: <strong>@FormatRating(movie.vote_average) / 10</strong>
+                (@movie.vote_count.ToString("N0") votes)
+            </p>
+            <p>Budget: <strong>@FormatCurrency(movie.budget)</strong> | Box office: <strong>@FormatCurrency(movie.revenue)</strong></p>
+            <p>Profit: <strong>@CalculateResult(movie.budget, movie.revenue)</strong></p>
             <p>Description: @movie.overview</p>
 
             @if (credits?.cast is not null && credits.cast.Length > 0)
@@ -50,6 +56,41 @@ else if (movie is not null)
             }
         </div>
     </div>
+
+    <section class="related-movies" aria-labelledby="related-movies-heading">
+        <h4 id="related-movies-heading">Similar Movies</h4>
+        @if (recommendationError is not null)
+        {
+            <p>@recommendationError</p>
+        }
+        else if (recommendations.Count == 0)
+        {
+            <p>No similar movies found.</p>
+        }
+        else
+        {
+            <ul class="related-movie-list">
+                @foreach (var recommendation in recommendations.Take(6))
+                {
+                    <li class="related-movie-item">
+                        <a href="@($"/movie/{recommendation.id}")" class="related-movie-link">
+                            @if (!string.IsNullOrWhiteSpace(recommendation.poster_path))
+                            {
+                                <img class="related-movie-poster"
+                                     src="@($"https://image.tmdb.org/t/p/w200{recommendation.poster_path}")"
+                                     alt="Poster for @recommendation.title" />
+                            }
+                            else
+                            {
+                                <div class="related-movie-poster related-movie-placeholder" aria-hidden="true"></div>
+                            }
+                            <span>@recommendation.title</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
 }
 
 @code {
@@ -57,6 +98,8 @@ else if (movie is not null)
 
     private MovieDetails? movie;
     private MovieCredits? credits;
+    private List<MovieRecommendation> recommendations = [];
+    private string? recommendationError;
     private bool loading = true;
     private string? error;
 
@@ -74,6 +117,8 @@ else if (movie is not null)
 
             if (movie is null)
                 error = "Movie not found.";
+            else
+                await LoadRecommendationsAsync();
         }
         catch (HttpRequestException)
         {
@@ -85,17 +130,73 @@ else if (movie is not null)
         }
     }
 
+    private async Task LoadRecommendationsAsync()
+    {
+        try
+        {
+            var response = await Http.GetFromJsonAsync<RecommendationsResponse>(
+                $"https://api.themoviedb.org/3/movie/{Id}/recommendations?api_key=ab588760ac008054577ea3e0debbc0c3");
+            recommendations = response?.results ?? [];
+        }
+        catch (HttpRequestException)
+        {
+            recommendationError = "Could not load similar movies.";
+        }
+    }
+
+    private static string FormatRating(double rating)
+    {
+        return rating.ToString("0.0");
+    }
+
+    private static string FormatCurrency(long amount)
+    {
+        return amount > 0
+            ? amount.ToString("C0")
+            : "Not available";
+    }
+
+    private static string CalculateResult(long budget, long boxOffice)
+    {
+        if (budget <= 0 || boxOffice <= 0)
+            return "Not available";
+
+        if (boxOffice > (budget * 2.5m))
+            return "Success";
+
+        if (boxOffice < budget)
+            return "Failure";
+
+        return "Break even";
+    }
+
     public class MovieDetails
     {
         public string? title { get; set; }
         public string? overview { get; set; }
         public string? release_date { get; set; }
         public string? poster_path { get; set; }
+        public double vote_average { get; set; }
+        public int vote_count { get; set; }
+        public long budget { get; set; }
+        public long revenue { get; set; }
     }
 
     public class MovieCredits
     {
         public CastMember[] cast { get; set; } = Array.Empty<CastMember>();
+    }
+
+    public class RecommendationsResponse
+    {
+        public List<MovieRecommendation> results { get; set; } = [];
+    }
+
+    public class MovieRecommendation
+    {
+        public int id { get; set; }
+        public string? title { get; set; }
+        public string? poster_path { get; set; }
     }
 
     public class CastMember
