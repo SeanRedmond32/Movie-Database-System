@@ -152,9 +152,14 @@ else if (movie is not null)
 
     private static string FormatCurrency(long amount)
     {
-        return amount > 0
-            ? amount.ToString("C0")
-            : "Not available";
+        if (amount > 0)
+        {
+            return amount.ToString("C0");
+        }
+        else
+        {
+            return "Not available";
+        }
     }
 
     private static string CalculateResult(long budget, long boxOffice)

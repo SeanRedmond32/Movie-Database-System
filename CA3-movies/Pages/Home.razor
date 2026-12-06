@@ -1,7 +1,14 @@
 ﻿@page "/"
 @inject HttpClient Http
 
-<h3>@(ActorId.HasValue ? $"Movies featuring {ActorName}" : "Movies")</h3>
+@if (ActorId.HasValue)
+{
+    <h3>Movies featuring @ActorName</h3>
+}
+else
+{
+    <h3>Movies</h3>
+}
 
 @if (data == null)
 {
@@ -87,6 +94,7 @@ else
     {
         <div>No movies found.</div>
     }
+    <br>
 }
 @errormessage
 
