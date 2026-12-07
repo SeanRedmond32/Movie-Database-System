@@ -39,7 +39,7 @@ else if (movie is not null)
                     @foreach (var actor in credits.cast.Take(8))
                     {
                         <li class="actor-item">
-                            <a class="actor-link" href="@($"/?actorId={actor.id}&actorName={Uri.EscapeDataString(actor.name ?? string.Empty)}")" aria-label="Movies featuring @actor.name">
+                            <a class="actor-link" href="@($"?actorId={actor.id}&actorName={Uri.EscapeDataString(actor.name ?? string.Empty)}")" aria-label="Movies featuring @actor.name">
                                 @if (!string.IsNullOrWhiteSpace(actor.profile_path))
                                 {
                                     <img class="actor-picture"
@@ -74,7 +74,7 @@ else if (movie is not null)
                 @foreach (var recommendation in recommendations.Take(6))
                 {
                     <li class="related-movie-item">
-                        <a href="@($"/movie/{recommendation.id}")" class="related-movie-link">
+                        <a href="@($"movie/{recommendation.id}")" class="related-movie-link">
                             @if (!string.IsNullOrWhiteSpace(recommendation.poster_path))
                             {
                                 <img class="related-movie-poster"
