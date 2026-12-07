@@ -86,6 +86,67 @@ test('movie page displays details, cast, and recommendations', async ({ page }) 
   await expect(page.getByText('Recommended Test Movie')).toBeVisible();
 });
 
+test('movie page searches movies featuring an actor', async ({ page }) => {
+  await page.route('**/3/movie/123/credits**', async (route) => {
+    await route.fulfill({
+      json: {
+        cast: [
+          {
+            id: 456,
+            name: 'Playwright Actor',
+            profile_path: null,
+          },
+        ],
+      },
+    });
+  });
+
+  await page.route('**/3/movie/123/recommendations**', async (route) => {
+    await route.fulfill({ json: { results: [] } });
+  });
+
+  await page.route(/\/3\/movie\/123\?/, async (route) => {
+    await route.fulfill({
+      json: {
+        title: 'Playwright Movie Details',
+        overview: 'A movie used to verify the details page.',
+        release_date: '2026-02-02',
+        poster_path: null,
+        vote_average: 8.25,
+        vote_count: 42,
+        budget: 100000000,
+        revenue: 300000000,
+      },
+    });
+  });
+
+  await page.route('**/3/person/456/movie_credits**', async (route) => {
+    await route.fulfill({
+      json: {
+        cast: [
+          {
+            id: 789,
+            title: 'Another Playwright Movie',
+            release_date: '2026-05-05',
+            overview: 'A movie featuring the selected actor.',
+            poster_path: null,
+          },
+        ],
+      },
+    });
+  });
+
+  await page.goto('/movie/123');
+  await page.getByRole('link', { name: 'Movies featuring Playwright Actor' }).click();
+
+  await expect(page).toHaveURL(/\/\?actorId=456&actorName=Playwright%20Actor$/);
+  await expect(page.getByRole('heading', { name: 'Movies featuring Playwright Actor' })).toBeVisible();
+  const movieRow = page.getByRole('row').filter({ hasText: 'Another Playwright Movie' });
+  await expect(movieRow).toBeVisible();
+  await expect(movieRow).toContainText('2026-05-05');
+  await expect(movieRow).toContainText('A movie featuring the selected actor.');
+});
+
 test('home page searches for movies', async ({ page }) => {
   await page.route('**/3/movie/popular**', async (route) => {
     await route.fulfill({
